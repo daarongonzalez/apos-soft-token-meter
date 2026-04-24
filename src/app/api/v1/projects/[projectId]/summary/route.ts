@@ -36,6 +36,7 @@ export async function GET(
       model: true,
       provider: true,
       pricingMissing: true,
+      occurredAt: true,
     },
   });
 
@@ -47,6 +48,8 @@ export async function GET(
     string,
     { provider: string; model: string; inputTokens: number; outputTokens: number; costUsd: number; events: number }
   >();
+  // byDay: "YYYY-MM-DD" -> model -> cost
+  const byDay = new Map<string, Map<string, number>>();
 
   for (const e of events) {
     totalInput += e.inputTokens;
@@ -56,6 +59,7 @@ export async function GET(
       totalCost += cost;
       pricedEvents += 1;
     }
+
     const key = `${e.provider}::${e.model}`;
     const cur = byModel.get(key) ?? {
       provider: e.provider,
@@ -70,11 +74,25 @@ export async function GET(
     if (cost != null) cur.costUsd += cost;
     cur.events += 1;
     byModel.set(key, cur);
+
+    // Day-level bucketing for chart
+    const day = e.occurredAt.toISOString().slice(0, 10);
+    if (!byDay.has(day)) byDay.set(day, new Map());
+    const dayMap = byDay.get(day)!;
+    dayMap.set(e.model, (dayMap.get(e.model) ?? 0) + (cost ?? 0));
   }
 
   const topModels = [...byModel.values()]
     .sort((a, b) => b.costUsd - a.costUsd)
     .slice(0, 10);
+
+  // Serialize byDay into an array sorted by date
+  const dailyCosts = [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, modelMap]) => ({
+      date,
+      byModel: Object.fromEntries(modelMap),
+    }));
 
   return NextResponse.json({
     projectId,
@@ -89,5 +107,6 @@ export async function GET(
       pricingMissingEvents: events.filter((e) => e.pricingMissing).length,
     },
     topModels,
+    dailyCosts,
   });
 }

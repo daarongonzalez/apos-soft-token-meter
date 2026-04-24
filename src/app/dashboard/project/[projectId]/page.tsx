@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { userCanAccessProject } from "@/lib/project-access";
 import { decimalToNumber } from "@/lib/json";
 import { getDeliverableMetrics } from "@/lib/deliverable-metrics";
+import { ProjectPageClient } from "@/components/dashboard/ProjectPageClient";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -90,6 +91,7 @@ export default async function ProjectDashboardPage({ params }: Props) {
 
   return (
     <div className="space-y-10">
+      <ProjectPageClient projectId={projectId} />
       <LandingBPreviewHero
         eyebrow={
           <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
