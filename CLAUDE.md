@@ -152,6 +152,14 @@
 
 ---
 
+## Permissions & Integrations
+
+See [.claude/permissions.md](.claude/permissions.md) for what Claude Code can do autonomously vs. what requires confirmation.
+
+See [.claude/integrations.md](.claude/integrations.md) for all tool/service integrations — project dependencies, available MCP servers, and integrations that still need to be built.
+
+---
+
 ## Key Patterns & Conventions
 
 - All API routes use Zod schemas for request validation

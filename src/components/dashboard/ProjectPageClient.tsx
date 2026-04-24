@@ -12,6 +12,8 @@ interface Props {
 export function ProjectPageClient({ projectId }: Props) {
   const router = useRouter();
   const [showModal, setShowModal] = useState(false);
+  /** Remount chart after import so client-side fetch runs again (router.refresh() only updates RSC). */
+  const [costChartKey, setCostChartKey] = useState(0);
 
   return (
     <>
@@ -24,12 +26,13 @@ export function ProjectPageClient({ projectId }: Props) {
         </button>
       </div>
 
-      <CostOverTimeChart projectId={projectId} />
+      <CostOverTimeChart key={costChartKey} projectId={projectId} />
 
       {showModal && (
         <CsvImportModal
           projectId={projectId}
           onClose={() => setShowModal(false)}
+          onImportComplete={() => setCostChartKey((k) => k + 1)}
           onDone={() => {
             setShowModal(false);
             router.refresh();

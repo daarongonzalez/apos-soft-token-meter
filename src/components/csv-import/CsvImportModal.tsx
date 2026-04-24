@@ -28,10 +28,12 @@ interface DoneResult {
 interface Props {
   projectId: string;
   onClose: () => void;
+  /** Called when rows were successfully written so dashboards can refetch client-side data. */
+  onImportComplete?: () => void;
   onDone: () => void;
 }
 
-export function CsvImportModal({ projectId, onClose, onDone }: Props) {
+export function CsvImportModal({ projectId, onClose, onImportComplete, onDone }: Props) {
   const [step, setStep] = useState<Step>("upload");
   const [parsed, setParsed] = useState<ParsedCsv | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping | null>(null);
@@ -108,12 +110,18 @@ export function CsvImportModal({ projectId, onClose, onDone }: Props) {
         const occurredAt = dateCol && row[dateCol]
           ? new Date(row[dateCol]).toISOString()
           : new Date().toISOString();
+        let reportedCostUsd: number | undefined;
+        if (costCol && row[costCol]?.trim()) {
+          const v = parseFloat(row[costCol]);
+          if (!isNaN(v) && v >= 0) reportedCostUsd = v;
+        }
         return {
           occurredAt,
           provider: (providerCol && row[providerCol]?.trim()) || "unknown",
           model: (modelCol && row[modelCol]?.trim()) || "unknown",
           inputTokens: parseInt(tokensInCol ? row[tokensInCol] : "0", 10) || 0,
           outputTokens: parseInt(tokensOutCol ? row[tokensOutCol] : "0", 10) || 0,
+          ...(reportedCostUsd !== undefined ? { reportedCostUsd } : {}),
           ...(requestIdCol && row[requestIdCol] ? { externalRequestId: row[requestIdCol] } : {}),
           ...(runIdCol && row[runIdCol] ? { runId: row[runIdCol] } : {}),
         };
@@ -227,6 +235,7 @@ export function CsvImportModal({ projectId, onClose, onDone }: Props) {
       dateRange,
     });
     setStep("done");
+    onImportComplete?.();
   }
 
   const visibleSteps: Step[] = ["upload", "map", "preview"];
