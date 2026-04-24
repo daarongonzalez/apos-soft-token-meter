@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: token_meter
+    ports:
+      - "5432:5432"
+    volumes:
+      - token_meter_pg:/var/lib/postgresql/data
+
+volumes:
+  token_meter_pg:

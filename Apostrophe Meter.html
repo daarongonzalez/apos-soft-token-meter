@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apostrophe Meter — AI Cost Observability</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="colors_and_type.css">
+<style>
+  html, body { margin: 0; background: #f0eee9; color: #000; font-family: var(--font-body); }
+  * { box-sizing: border-box; }
+  button, input { font-family: inherit; }
+  /* Hide scrollbars inside artboards */
+  [data-dc-slot] ::-webkit-scrollbar { display: none; }
+  [data-dc-slot] * { scrollbar-width: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="design-lab/Shared.jsx"></script>
+<script type="text/babel" src="design-lab/LandingA.jsx"></script>
+<script type="text/babel" src="design-lab/LandingB.jsx"></script>
+<script type="text/babel" src="design-lab/DashboardA.jsx"></script>
+<script type="text/babel" src="design-lab/DashboardB.jsx"></script>
+
+<script type="text/babel">
+// Tweaks defaults
+const TWEAKS = /*EDITMODE-BEGIN*/{
+  "accent": "navy",
+  "dark": false
+}/*EDITMODE-END*/;
+
+function App() {
+  const [tweaks, setTweaks] = React.useState(TWEAKS);
+  const [panelOpen, setPanelOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      if (!e.data || typeof e.data !== 'object') return;
+      if (e.data.type === '__activate_edit_mode') setPanelOpen(true);
+      if (e.data.type === '__deactivate_edit_mode') setPanelOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const setKey = (k, v) => {
+    setTweaks(prev => {
+      const next = { ...prev, [k]: v };
+      window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { [k]: v } }, '*');
+      return next;
+    });
+  };
+
+  const { accent, dark } = tweaks;
+  const props = { accent, dark };
+
+  return (
+    <>
+      <DesignCanvas>
+        <DCSection id="landing" title="Landing page" subtitle="Pre-auth · marketing site">
+          <DCArtboard id="landing-a" label="A · Editorial — paper + technical" width={1280} height={1600}>
+            <LandingA {...props}/>
+          </DCArtboard>
+          <DCArtboard id="landing-b" label="B · Split hero — bolder, navy billboard" width={1320} height={1720}>
+            <LandingB {...props}/>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="dashboard" title="Dashboard (post-auth)" subtitle="Monitor AI usage & token cost">
+          <DCArtboard id="dash-a" label="A · Project-scoped — single project deep-dive" width={1440} height={1680}>
+            <DashboardA {...props}/>
+          </DCArtboard>
+          <DCArtboard id="dash-b" label="B · Org overview — all projects rolled up" width={1440} height={1800}>
+            <DashboardB {...props}/>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+
+      {panelOpen && (
+        <div style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 1000, background: '#fff', border: '1px solid rgba(0,0,0,0.15)', borderRadius: 16, boxShadow: '0 20px 40px -10px rgba(0,0,0,0.25)', padding: 18, width: 280, fontFamily: 'var(--font-body)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, letterSpacing: '-0.01em' }}>Tweaks</div>
+            <div style={{ fontSize: 11, color: '#7F7F7F', background: '#F2F2F2', padding: '2px 8px', borderRadius: 99 }}>4 designs</div>
+          </div>
+
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, color: '#7F7F7F', marginBottom: 8 }}>Accent</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[
+                { k: 'navy', c: '#17499F', label: 'Navy' },
+                { k: 'yellow', c: '#FDB515', label: 'Yellow' },
+              ].map(o => (
+                <button key={o.k} onClick={() => setKey('accent', o.k)} style={{ flex: 1, padding: '10px 8px', border: `1.5px solid ${accent === o.k ? o.c : 'rgba(0,0,0,0.1)'}`, background: accent === o.k ? `${o.c}14` : '#fff', borderRadius: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: accent === o.k ? 600 : 400 }}>
+                  <span style={{ width: 12, height: 12, borderRadius: 4, background: o.c }}/>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, color: '#7F7F7F', marginBottom: 8 }}>Theme</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[
+                { k: false, label: 'Light' },
+                { k: true, label: 'Dark' },
+              ].map(o => (
+                <button key={String(o.k)} onClick={() => setKey('dark', o.k)} style={{ flex: 1, padding: '10px 8px', border: `1.5px solid ${dark === o.k ? '#17499F' : 'rgba(0,0,0,0.1)'}`, background: dark === o.k ? '#17499F14' : '#fff', borderRadius: 10, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: dark === o.k ? 600 : 400 }}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ fontSize: 11, color: '#7F7F7F', marginTop: 14, lineHeight: 1.5 }}>
+            Changes apply live across all 4 artboards.
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
